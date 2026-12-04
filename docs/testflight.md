@@ -28,7 +28,11 @@ Everything here is the Apple and GitHub web interface. Xcode is not needed.
    bundle ID from step 1. The name there must be unique across App Store Connect; it is not
    the name on the Home Screen (that is `CFBundleDisplayName`).
 3. **Create an API key.** App Store Connect > Users and Access > Integrations > App Store
-   Connect API > **+**, access **App Manager**. Download the `.p8` (only possible once) and
+   Connect API > **+**, access **Admin** for this cloud-signing workflow. App Manager can
+   upload an already signed build, but does not grant this workflow cloud-managed
+   distribution signing: export fails with `Cloud signing permission error`.
+   This is a team-wide credential, not restricted to Captura; the account holder must
+   approve that access before creation. Download the `.p8` (only possible once) and
    note the **Key ID** and the **Issuer ID**.
 4. **Add the testers.** App Store Connect > Users and Access > **+** for each person, then
    TestFlight > Internal Testing > add them to a group. Internal builds skip App Review.
@@ -56,7 +60,9 @@ Everything here is the Apple and GitHub web interface. Xcode is not needed.
 Actions > **iOS TestFlight** > Run workflow. Pushing a tag that starts with `ios-v` does the
 same. The run takes about 4 to 10 minutes and ends with the build in TestFlight.
 
-- The workflow signs with `-allowProvisioningUpdates` and the API key, so Apple issues and
+- The archive step uses `CODE_SIGNING_ALLOWED=NO`, so it does not request a development
+  profile or require a registered iPhone. That unsigned archive is not distributed.
+  The export/upload step signs with `-allowProvisioningUpdates` and the API key, so Apple issues and
   renews the distribution certificate and the provisioning profile itself. There is no
   certificate secret and no `.p12` to export, rotate or leak: the private key stays with
   Apple and the API key of step 3 is the only credential the runner ever holds.
@@ -86,6 +92,8 @@ same. The run takes about 4 to 10 minutes and ends with the build in TestFlight.
 | Message | Cause | Next |
 | --- | --- | --- |
 | `No Accounts` / `No profiles for '<bundle id>' were found` | the bundle ID of step 1 is not in that team, or the key lacks App Manager | redo steps 1 and 3; check `CAPTURA_BUNDLE_ID` |
+| `Cloud signing permission error` | the key can upload but lacks cloud-managed distribution signing | step 3; replace the key only with the account holder's approval |
+| `Your team has no devices` during Archive | the workflow is requesting development signing | use the current unsigned archive step; device registration is not needed for App Store distribution |
 | `Invalid Application` / `app record not found` | no app record for the bundle ID | step 2 |
 | `The provided entity includes an attribute with a value that has already been used` | the build number repeated | re-run; the run number always grows |
 | `Not changed:` from `configure.py` | a secret still holds an example value | fix the secret named in the message |
