@@ -94,7 +94,7 @@ class Home:
         rclone.write_text(RCLONE.format(python=sys.executable, token=TOKEN))
         os.chmod(rclone, 0o755)
         self.log = tmp / 'calls.jsonl'
-        self.env = dict(os.environ, HOME=str(self.home), PATH=f'{self.bin}:/usr/bin:/bin',
+        self.env = dict(os.environ, HOME=str(self.home), PATH=str(self.bin),
                         FAKE_TOOLS_LOG=str(self.log))
         for key in ('RCLONE_CONFIG', 'XDG_CONFIG_HOME', 'FAKE_RCLONE_FAIL'):
             self.env.pop(key, None)
